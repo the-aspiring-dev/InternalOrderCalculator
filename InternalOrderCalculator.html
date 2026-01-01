@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Order Sourcing Tool v2.1</title>
+    <style>
+        body {
+            font-family: Verdana, Arial, sans-serif;
+            background-color: #e0e0e0;
+            color: #333;
+            margin: 20px;
+            font-size: 13px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            border: 1px solid #999;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 18px;
+            margin-top: 0;
+            border-bottom: 2px solid #666;
+            padding-bottom: 10px;
+            color: #000;
+        }
+        .section {
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            padding: 15px;
+            background-color: #f9f9f9;
+        }
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: block;
+            background-color: #ddd;
+            padding: 5px;
+            border: 1px solid #ccc;
+        }
+        .row {
+            display: flex;
+            gap: 20px;
+        }
+        .col {
+            flex: 1;
+        }
+        label {
+            display: block;
+            margin-bottom: 3px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        input, select {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #999;
+            margin-bottom: 10px;
+            font-family: Verdana, sans-serif;
+            font-size: 12px;
+            box-sizing: border-box;
+        }
+        input[readonly] {
+            background-color: #eee;
+            color: #555;
+            cursor: not-allowed;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #999;
+            padding: 6px;
+            text-align: left;
+        }
+        th {
+            background-color: #ccc;
+        }
+        .totals-table {
+            width: 300px;
+            margin-left: auto;
+            margin-top: 15px;
+        }
+        .totals-table td {
+            border: none;
+            padding: 4px;
+        }
+        .total-val {
+            text-align: right;
+            font-weight: bold;
+        }
+        #searchResults {
+            border: 1px solid #666;
+            max-height: 150px;
+            overflow-y: scroll;
+            display: none;
+            position: absolute;
+            background: white;
+            width: 400px;
+            z-index: 100;
+        }
+        .result-item {
+            padding: 5px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+        .result-item:hover {
+            background-color: #0078d7;
+            color: white;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #ddd;
+            border: 1px solid #666;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        button:hover {
+            background-color: #ccc;
+        }
+        .copy-btn {
+            width: 100%;
+            background-color: #4CAF50;
+            color: white;
+            border: 1px solid #2E7D32;
+            margin-top: 10px;
+        }
+        .latex-btn {
+            width: 100%;
+            background-color: #0078d7;
+            color: white;
+            border: 1px solid #005a9e;
+            margin-top: 10px;
+        }
+        .latex-btn:hover {
+            background-color: #005a9e;
+        }
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #cc0000;
+            cursor: pointer;
+            text-decoration: underline;
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Order & Pricing Calculator (Internal Use)</h1>
+
+    <div class="row">
+        <div class="col section">
+            <span class="section-title">Customer Information</span>
+            <label>Customer Name</label>
+            <input type="text" id="cName">
+            
+            <label>Contact (Phone/Email)</label>
+            <input type="text" id="cContact">
+            
+            <label>Full Address (Use commas for new lines)</label>
+            <input type="text" id="cAddress">
+            
+            <label>Order Date</label>
+            <input type="text" id="cDate" readonly>
+
+            <div class="row">
+                <div class="col">
+                    <label>Vendor</label>
+                    <select id="cVendor">
+                        <option value="Lee Lucy">Lee Lucy</option>
+                        <option value="SubQ">SubQ</option>
+                        <option value="Zhuo Yue Direct">Zhuo Yue Direct</option>
+                    </select>
+                </div>
+                <div class="col">
+                    <label>Payment Method</label>
+                    <select id="cPayment">
+                        <option value="Zelle">Zelle</option>
+                        <option value="Venmo">Venmo</option>
+                        <option value="Paypal">Paypal</option>
+                        <option value="Crypto">Crypto</option>
+                        <option value="Apple Cash">Apple Cash</option>
+                        <option value="Wise">Wise</option>
+                        <option value="CC">Credit Card</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="col section">
+            <span class="section-title">Logistics & Shipping</span>
+            <label>Carrier</label>
+            <select id="cCarrier" onchange="calculateTotals()">
+                <option value="Fedex">FedEx</option>
+                <option value="USPS">USPS</option>
+                <option value="Aramex NZ">Aramex NZ</option>
+                <option value="UPS">UPS</option>
+                <option value="DHL">DHL</option>
+            </select>
+
+            <label>Manual Shipping Override ($)</label>
+            <select id="shipOverride" onchange="calculateTotals()">
+                <option value="0">None (Auto)</option>
+                <option value="20">20.00</option>
+                <option value="50">50.00</option>
+                <option value="65">65.00</option>
+            </select>
+            
+            <div style="margin-top: 20px; border-top: 1px solid #ccc; padding-top: 10px;">
+                <label>Tracking Link (Optional)</label>
+                <input type="text" id="cTracking">
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-title">Order Contents</span>
+        
+        <div>
+            <label>Search SKU or Product Name:</label>
+            <input type="text" id="prodSearch" placeholder="Type to search database..." autocomplete="off">
+            <div id="searchResults"></div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 10%;">SKU</th>
+                    <th style="width: 35%;">Item Name</th>
+                    <th style="width: 15%;">Unit Cost ($)</th>
+                    <th style="width: 15%;">Unit Price ($)</th>
+                    <th style="width: 15%;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="cartBody">
+                </tbody>
+        </table>
+
+        <table class="totals-table">
+            <tr>
+                <td>Subtotal (Sourcing Cost):</td>
+                <td class="total-val" id="dispItemCost">0.00</td>
+            </tr>
+            <tr>
+                <td>Shipping Cost:</td>
+                <td class="total-val" id="dispShipCost">0.00</td>
+            </tr>
+            <tr style="border-top: 1px solid #000;">
+                <td><strong>Total Cost (To Us):</strong></td>
+                <td class="total-val" id="dispTotalCost">0.00</td>
+            </tr>
+            <tr>
+                <td><strong>Total Paid (Revenue):</strong></td>
+                <td class="total-val" id="dispTotalPaid">0.00</td>
+            </tr>
+            <tr style="background-color: #ddd;">
+                <td><strong>NET PROFIT:</strong></td>
+                <td class="total-val" id="dispProfit">0.00</td>
+            </tr>
+        </table>
+
+        <button class="copy-btn" onclick="generateClipboardString()">GENERATE & COPY ROW</button>
+        <button class="latex-btn" onclick="generateInvoiceLatex()">GENERATE INVOICE (LATEX)</button>
+        
+        <p style="text-align: center; color: #666; margin-top: 5px;">
+            Format: Status | Placed | Name | Contact | Turnaround | Date | Items | Address | Carrier | Cost | Paid | Profit | Tracking | Scam | Vendor | Payment
+        </p>
+    </div>
+
+</div>
+
+<script>
+    // --- 1. DATA GOSPEL (Sourcing & Pricing merged) ---
+    const database = [
+        // --- SINGULAR VIALS (INDIVIDUAL) ---
+        {sku: "RT10", name: "Retatrutide 10mg", cost: 23.63, price: 65.00},
+        {sku: "RT15", name: "Retatrutide 15mg", cost: 30.63, price: 85.00},
+        {sku: "RT20", name: "Retatrutide 20mg", cost: 39.38, price: 110.00},
+        {sku: "RT50", name: "Retatrutide 50mg", cost: 78.75, price: 215.00},
+        {sku: "RT60", name: "Retatrutide 60mg", cost: 96.25, price: 260.00},
+        
+        {sku: "TR20", name: "Tirzepatide 20mg", cost: 23.63, price: 65.00},
+        {sku: "TR30", name: "Tirzepatide 30mg", cost: 28.88, price: 80.00},
+        {sku: "TR40", name: "Tirzepatide 40mg", cost: 34.13, price: 95.00},
+        
+        {sku: "SEMA10", name: "Semaglutide 10mg", cost: 21.88, price: 60.00},
+        
+        {sku: "GLOW70", name: "Glow 70mg", cost: 35.00, price: 95.00},
+        {sku: "KLOW80", name: "Klow 80mg", cost: 35.00, price: 95.00},
+        {sku: "BPC_TB", name: "BPC157+TB500 (20mg)", cost: 35.00, price: 95.00},
+        
+        {sku: "5AM", name: "5-Amino-1Q 50mg", cost: 26.25, price: 75.00},
+        {sku: "CJC_IPA", name: "CJC/IPA 10mg", cost: 26.25, price: 75.00},
+        {sku: "SELANK", name: "Selank 10mg", cost: 21.88, price: 60.00},
+        {sku: "GHK50", name: "GHK-Cu 50mg", cost: 17.50, price: 50.00},
+        {sku: "KPV", name: "KPV 10mg", cost: 21.88, price: 60.00},
+        {sku: "NAD", name: "NAD+ 500mg", cost: 21.88, price: 60.00},
+        {sku: "PT141", name: "PT141 10mg", cost: 21.88, price: 60.00},
+        {sku: "TESA", name: "Tesamorelin 10mg", cost: 35.00, price: 95.00},
+        {sku: "MT1", name: "MT1 10mg", cost: 26.25, price: 75.00},
+        {sku: "MT2", name: "MT2 10mg", cost: 21.88, price: 60.00},
+        {sku: "MOTS", name: "MOTS-C 10mg", cost: 21.88, price: 60.00},
+        {sku: "HCG", name: "HCG 5000 IU", cost: 26.25, price: 75.00},
+        {sku: "GLUT", name: "Glutathione 1.5g", cost: 26.25, price: 75.00},
+        {sku: "LIPO", name: "Lipo C 216mg", cost: 26.25, price: 75.00},
+        {sku: "HOSP", name: "Hospira Water 30ml", cost: 15.00, price: 50.00},
+
+        // --- FULL KITS (10 VIALS) ---
+        {sku: "KIT-RT10", name: "Reta 10mg Kit (10 Vials)", cost: 76.00, price: 205.00},
+        {sku: "KIT-RT20", name: "Reta 20mg Kit (10 Vials)", cost: 130.00, price: 350.00},
+        {sku: "KIT-RT30", name: "Reta 30mg Kit (10 Vials)", cost: 195.00, price: 525.00},
+        {sku: "KIT-RT50", name: "Reta 50mg Kit (10 Vials)", cost: 270.00, price: 730.00},
+        {sku: "KIT-RT60", name: "Reta 60mg Kit (10 Vials)", cost: 325.00, price: 880.00},
+
+        {sku: "KIT-TR20", name: "Tirz 20mg Kit (10 Vials)", cost: 78.00, price: 210.00},
+        {sku: "KIT-TR30", name: "Tirz 30mg Kit (10 Vials)", cost: 107.00, price: 290.00},
+        {sku: "KIT-TR40", name: "Tirz 40mg Kit (10 Vials)", cost: 136.00, price: 370.00},
+        {sku: "KIT-TR60", name: "Tirz 60mg Kit (10 Vials)", cost: 260.00, price: 700.00},
+
+        {sku: "KIT-SEMA10", name: "Sema 10mg Kit (10 Vials)", cost: 110.00, price: 300.00},
+        {sku: "KIT-SEMA20", name: "Sema 20mg Kit (10 Vials)", cost: 120.00, price: 325.00},
+
+        {sku: "KIT-CAGRI", name: "Cagrilintide 5mg Kit (10 Vials)", cost: 135.00, price: 365.00},
+        {sku: "KIT-GLOW", name: "Glow 70 Kit (10 Vials)", cost: 240.00, price: 650.00},
+        {sku: "KIT-BPCTB", name: "BPC/TB Blend Kit (10 Vials)", cost: 165.00, price: 445.00},
+        {sku: "KIT-5AM", name: "5-Amino-1MQ 5mg Kit (10 Vials)", cost: 52.00, price: 140.00},
+        {sku: "KIT-HGH10", name: "HGH 10IU Kit (10 Vials)", cost: 85.00, price: 230.00},
+        {sku: "KIT-HGH24", name: "HGH 24IU Kit (10 Vials)", cost: 180.00, price: 485.00},
+        {sku: "KIT-IPA", name: "Ipamorelin 5mg Kit (10 Vials)", cost: 90.00, price: 245.00},
+        {sku: "KIT-HCG", name: "HCG 5000 IU Kit (10 Vials)", cost: 120.00, price: 205.00},
+        {sku: "KIT-GHRP2", name: "GHRP-2 5mg Kit (10 Vials)", cost: 75.00, price: 215.00},
+        {sku: "KIT-GHRP6", name: "GHRP-6 5mg Kit (10 Vials)", cost: 75.00, price: 215.00},
+        {sku: "KIT-CJC", name: "CJC-1295 DAC 2mg Kit (10 Vials)", cost: 90.00, price: 205.00},
+        {sku: "KIT-EPIT", name: "Epithalon 10mg Kit (10 Vials)", cost: 80.00, price: 205.00},
+        {sku: "KIT-BPC", name: "BPC157 10mg Kit (10 Vials)", cost: 90.00, price: 245.00},
+        {sku: "KIT-TB500", name: "TB500 5mg Kit (10 Vials)", cost: 110.00, price: 300.00},
+        {sku: "KIT-GHK50", name: "GHK-Cu 50mg Kit (10 Vials)", cost: 28.00, price: 75.00},
+        {sku: "KIT-GHK100", name: "GHK-Cu 100mg Kit (10 Vials)", cost: 125.00, price: 340.00},
+        {sku: "KIT-KPV", name: "KPV 10mg Kit (10 Vials)", cost: 120.00, price: 325.00},
+        {sku: "KIT-PT141", name: "PT141 10mg Kit (10 Vials)", cost: 120.00, price: 325.00},
+        {sku: "KIT-NAD", name: "NAD+ 500mg Kit (10 Vials)", cost: 77.00, price: 210.00},
+        {sku: "KIT-MOTS", name: "MOTS-C 10mg Kit (10 Vials)", cost: 50.00, price: 135.00},
+        {sku: "KIT-GLUT600", name: "Glutathione 600mg Kit (10 Vials)", cost: 75.00, price: 205.00},
+        {sku: "KIT-GLUT1500", name: "Glutathione 1.5g Kit (10 Vials)", cost: 80.00, price: 215.00},
+        {sku: "KIT-TESA", name: "Tesamorelin 10mg Kit (10 Vials)", cost: 147.00, price: 400.00},
+        {sku: "KIT-SEMAX", name: "Semax 10mg Kit (10 Vials)", cost: 58.00, price: 155.00},
+        {sku: "KIT-SELANK", name: "Selank 10mg Kit (10 Vials)", cost: 58.00, price: 155.00},
+        {sku: "KIT-MT2", name: "MT2 10mg Kit (10 Vials)", cost: 41.00, price: 110.00}
+    ];
+
+    let cart = [];
+
+    // Initialize Date
+    document.getElementById('cDate').value = new Date().toLocaleDateString();
+
+    // --- 2. SEARCH LOGIC ---
+    const searchInput = document.getElementById('prodSearch');
+    const resultsBox = document.getElementById('searchResults');
+
+    searchInput.addEventListener('input', function(e) {
+        const term = e.target.value.toLowerCase();
+        resultsBox.innerHTML = '';
+        if(term.length < 2) {
+            resultsBox.style.display = 'none';
+            return;
+        }
+
+        const matches = database.filter(item => 
+            item.sku.toLowerCase().includes(term) || 
+            item.name.toLowerCase().includes(term)
+        );
+
+        if(matches.length > 0) {
+            resultsBox.style.display = 'block';
+            matches.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'result-item';
+                div.innerHTML = `<strong>${item.sku}</strong>: ${item.name} | Cost: $${item.cost} | Paid: $${item.price}`;
+                div.onclick = function() {
+                    addToCart(item);
+                    resultsBox.style.display = 'none';
+                    searchInput.value = '';
+                };
+                resultsBox.appendChild(div);
+            });
+        } else {
+            resultsBox.style.display = 'none';
+        }
+    });
+
+    // --- 3. CART LOGIC ---
+    function addToCart(item) {
+        cart.push(item);
+        renderCart();
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        renderCart();
+    }
+
+    function renderCart() {
+        const tbody = document.getElementById('cartBody');
+        tbody.innerHTML = '';
+        
+        cart.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${item.sku}</td>
+                <td>${item.name}</td>
+                <td><input type="text" value="${item.cost.toFixed(2)}" readonly></td>
+                <td><input type="text" value="${item.price.toFixed(2)}" readonly></td>
+                <td style="text-align:center;"><button class="remove-btn" onclick="removeFromCart(${index})">Remove</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+        calculateTotals();
+    }
+
+    // --- 4. CALCULATIONS ---
+    function calculateTotals() {
+        let itemsCost = 0;
+        let itemsPaid = 0;
+
+        cart.forEach(item => {
+            itemsCost += item.cost;
+            itemsPaid += item.price;
+        });
+
+        // Shipping Logic
+        const carrier = document.getElementById('cCarrier').value;
+        const override = parseFloat(document.getElementById('shipOverride').value);
+        
+        let shipCost = 0;
+        
+        if (override > 0) {
+            shipCost = override;
+        } else {
+            if (carrier === 'Fedex') shipCost = 50;
+            else if (carrier === 'USPS') shipCost = 35;
+            else if (carrier === 'Aramex NZ') shipCost = 50; 
+            else if (carrier === 'DHL') shipCost = 65;
+            else shipCost = 35; 
+        }
+
+        const totalCost = itemsCost + shipCost;
+        const profit = itemsPaid - totalCost;
+
+        // Render DOM
+        document.getElementById('dispItemCost').innerText = itemsCost.toFixed(2);
+        document.getElementById('dispShipCost').innerText = shipCost.toFixed(2);
+        document.getElementById('dispTotalCost').innerText = totalCost.toFixed(2);
+        document.getElementById('dispTotalPaid').innerText = itemsPaid.toFixed(2);
+        document.getElementById('dispProfit').innerText = profit.toFixed(2);
+
+        return {
+            totalCost: totalCost.toFixed(2),
+            totalPaid: itemsPaid.toFixed(2),
+            profit: profit.toFixed(2),
+            shipCost: shipCost.toFixed(2) // Exposed for invoice
+        };
+    }
+
+    // --- 5. CLIPBOARD GENERATION ---
+    function generateClipboardString() {
+        // Collect Data
+        const d = {
+            status: "No Status",
+            placed: "Paid",
+            name: document.getElementById('cName').value,
+            contact: document.getElementById('cContact').value,
+            turnaround: "", 
+            date: document.getElementById('cDate').value,
+            address: document.getElementById('cAddress').value,
+            carrier: document.getElementById('cCarrier').value,
+            vendor: document.getElementById('cVendor').value,
+            payment: document.getElementById('cPayment').value,
+            tracking: document.getElementById('cTracking').value,
+            scam: "No"
+        };
+
+        const itemString = cart.map(i => `${i.sku}: ${i.name}`).join(', ');
+        const fin = calculateTotals();
+        
+        const row = [
+            d.status, d.placed, d.name, d.contact, d.turnaround, d.date,
+            itemString, d.address, d.carrier, fin.totalCost, fin.totalPaid,
+            fin.profit, d.tracking, d.scam, d.vendor, d.payment
+        ].join('\t');
+
+        navigator.clipboard.writeText(row).then(() => {
+            const btn = document.querySelector('.copy-btn');
+            const original = btn.innerText;
+            btn.innerText = "COPIED TO CLIPBOARD";
+            btn.style.backgroundColor = "#333";
+            setTimeout(() => {
+                btn.innerText = original;
+                btn.style.backgroundColor = "#4CAF50";
+            }, 1500);
+        }).catch(err => {
+            alert("Failed to copy: " + err);
+        });
+    }
+
+    // --- 6. LATEX INVOICE GENERATION ---
+    function escapeLatex(str) {
+        if (!str) return "";
+        return str.replace(/([&%$#_{}])/g, "\\$1").replace(/\n/g, "\\\\ ");
+    }
+
+    function generateInvoiceLatex() {
+        const name = escapeLatex(document.getElementById('cName').value || "Client Name");
+        const address = escapeLatex(document.getElementById('cAddress').value || "Address");
+        const date = document.getElementById('cDate').value;
+        const tracking = document.getElementById('cTracking').value;
+        const carrier = document.getElementById('cCarrier').value;
+        
+        const fin = calculateTotals();
+        
+        // Tracking logic: If valid, display it. If empty, show blank line.
+        let trackingDisplay = tracking ? `\\texttt{${escapeLatex(tracking)}}` : `\\_\\_\\_\\_\\_\\_\\_\\_\\_\\_\\_\\_`;
+
+        // Generate Item Rows
+        let itemRows = "";
+        cart.forEach(item => {
+            itemRows += `    ${escapeLatex(item.name)} & ${item.sku} & \\$${item.price.toFixed(2)} \\\\ \\hline\n`;
+        });
+
+        const latex = `\\documentclass[11pt]{article}
+\\usepackage[utf8]{inputenc}
+\\usepackage[top=2cm, bottom=2cm, left=2cm, right=2cm]{geometry}
+\\usepackage{tabularx}
+\\usepackage{array}
+\\usepackage{xcolor}
+
+% Define custom colors
+\\definecolor{primary}{RGB}{30, 30, 30}
+\\definecolor{secondary}{RGB}{100, 100, 100}
+
+\\begin{document}
+
+% Header
+\\noindent
+\\begin{tabularx}{\\textwidth}{X r}
+    {\\Huge \\textbf{INVOICE}} & \\textbf{\\large Zhuo Yue Labs} \\\\
+    \\vspace{0.5cm} & \\textit{+1 909 726 0421} \\\\
+     & [3450 NW 115th Ave] \\\\ 
+     & [Miami, FL 33178] \\\\
+\\end{tabularx}
+
+\\vspace{1cm}
+\\noindent
+\\rule{\\textwidth}{1pt}
+\\vspace{1cm}
+
+% Client and Invoice Details
+\\noindent
+\\begin{tabularx}{\\textwidth}{X r}
+    \\textbf{Bill To:} & \\textbf{Invoice Details:} \\\\
+    ${name} & \\textbf{Invoice \\#:} INV-${date.replace(/\//g, '')} \\\\
+    ${address} & \\textbf{Date:} ${date} \\\\
+     & \\textbf{Carrier:} ${carrier} \\\\
+\\end{tabularx}
+
+\\vspace{1.5cm}
+
+% Order Table
+\\renewcommand{\\arraystretch}{1.5}
+\\noindent
+\\begin{tabularx}{\\textwidth}{|X|c|r|}
+    \\hline
+    \\textbf{Item Description} & \\textbf{Code} & \\textbf{Price} \\\\
+    \\hline
+${itemRows}
+\\end{tabularx}
+
+\\vspace{1cm}
+
+% Totals
+\\noindent
+\\begin{flushright}
+\\begin{tabular}{r r}
+    \\textbf{Subtotal:} & \\textbf{\\$${fin.totalPaid}} \\\\
+    Shipping & Included \\\\
+    \\hline
+    \\textbf{Total Due:} & \\textbf{\\$${fin.totalPaid}} \\\\
+\\end{tabular}
+\\end{flushright}
+
+\\vspace{2cm}
+
+% Footer / Shipping Info
+\\noindent
+\\textbf{Shipping Information:} \\\\
+Tracking \\#: ${trackingDisplay}
+
+\\vspace{1cm}
+\\centering
+\\textit{Thank you for your business!}
+
+\\end{document}`;
+
+        navigator.clipboard.writeText(latex).then(() => {
+            alert("LaTeX Code Copied to Clipboard! Paste into Overleaf.");
+        });
+    }
+</script>
+
+</body>
+</html>
